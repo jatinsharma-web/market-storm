@@ -102,11 +102,17 @@ col.orderBy('score', 'desc').limit(50).onSnapshot(snap => {
   $('k3').textContent = rows.length ? Math.max(...rows.map(r => r.p2p || 0)) : '–';
 }, () => offline('CONNECTING…'));
 
+function fsCount(where){ const c = {"apiKey": "AIzaSyA2ukYQuTCLnrUKXeEGnGbgMy7oFCS9Ckc", "authDomain": "market-storm.firebaseapp.com", "projectId": "market-storm", "storageBucket": "market-storm.firebasestorage.app", "messagingSenderId": "644707455457", "appId": "1:644707455457:web:c635be1de60193fdc002a0"};
+  const q = { from: [{ collectionId: 'scores' }] };
+  if (where) q.where = { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(where) } } };
+  return fetch(`https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents:runAggregationQuery?key=${c.apiKey}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredAggregationQuery: { aggregations: [{ alias: 'n', count: {} }], structuredQuery: q } }) })
+    .then(r => r.json()).then(j => +j[0].result.aggregateFields.n.integerValue); }
 let feedRows = [];
 function drawFeed(){ $('feed').innerHTML = feedRows.length ? feedRows.map(r => `<div class="row"><span class="n">${esc(r.name)}<small class="t">${ago(r.ts)}</small></span><span class="s">${inr(r.score)}</span></div>`).join('') : '<div class="empty">Waiting for players…</div>'; }
 col.orderBy('ts', 'desc').limit(8).onSnapshot(snap => {
   feedRows = snap.docs.map(d => d.data()); drawFeed();
-  col.count().get().then(s => $('k1').textContent = s.data().count.toLocaleString('en-IN')).catch(() => {});
+  fsCount().then(n => $('k1').textContent = n.toLocaleString('en-IN')).catch(() => {});
 }, () => offline('CONNECTING…'));
 setInterval(drawFeed, 30000);
 })();

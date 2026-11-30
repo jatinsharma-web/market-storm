@@ -297,6 +297,13 @@ function end(){
   setTimeout(()=> $('over').classList.remove('hide'), 450);
 }
 let run = null;
+function fsCount(where){ const c = {"apiKey": "AIzaSyA2ukYQuTCLnrUKXeEGnGbgMy7oFCS9Ckc", "authDomain": "market-storm.firebaseapp.com", "projectId": "market-storm", "storageBucket": "market-storm.firebasestorage.app", "messagingSenderId": "644707455457", "appId": "1:644707455457:web:c635be1de60193fdc002a0"};
+  const q = { from: [{ collectionId: 'scores' }] };
+  if (where) q.where = { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(where) } } };
+  return fetch(`https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents:runAggregationQuery?key=${c.apiKey}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredAggregationQuery: { aggregations: [{ alias: 'n', count: {} }], structuredQuery: q } }) })
+    .then(r => r.json()).then(j => +j[0].result.aggregateFields.n.integerValue); }
+
 $('sub').onsubmit = async e => {
   e.preventDefault();
   if (!run || run.posted || !window.LB) return;
@@ -308,7 +315,7 @@ $('sub').onsubmit = async e => {
     await LB.db.collection('scores').add({ name, score: Math.min(run.score, 200000), p2p: run.p2p, combo: run.combo,
       storms: run.storms, ts: firebase.firestore.FieldValue.serverTimestamp() });
     run.posted = true; $('sbtn').textContent = 'Posted ✓';
-    const better = await LB.db.collection('scores').where('score', '>', run.score).count().get().then(s => s.data().count).catch(() => null);
+    const better = await fsCount(run.score).catch(() => null);
     $('sstat').innerHTML = (better !== null ? `You're <b>#${better + 1}</b> on the board · ` : '') + '<a href="leaderboard.html" class="lb">See leaderboard →</a>';
   } catch (err) { $('sbtn').disabled = false; $('sbtn').textContent = 'Retry'; $('sstat').textContent = 'Could not post. Check internet.'; }
 };
